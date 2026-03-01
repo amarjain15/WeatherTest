@@ -144,6 +144,21 @@
     .precip-bar-bg { height: 3px; background: rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden; margin-top: 6px; }
     .precip-bar-fill { height: 100%; background: linear-gradient(90deg,#4fa3ff,#7cc8ff); border-radius: 2px; transition: width 0.6s ease; }
 
+    /* Toggle */
+    .unit-toggle {
+      display: inline-flex; align-items: center; gap: 0;
+      background: rgba(255,255,255,0.07); border: 1px solid var(--glass-border);
+      border-radius: 30px; padding: 3px; margin-top: 12px;
+    }
+    .unit-btn {
+      padding: 6px 18px; border-radius: 24px; border: none; cursor: pointer;
+      font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 600;
+      letter-spacing: 0.05em; background: transparent; color: var(--muted);
+      transition: background 0.2s, color 0.2s;
+    }
+    .unit-btn.active { background: var(--accent); color: #0a1628; }
+    .unit-btn:hover:not(.active) { color: var(--text); }
+
     @keyframes fadeUp {
       from { opacity: 0; transform: translateY(20px); }
       to   { opacity: 1; transform: translateY(0); }
@@ -167,6 +182,12 @@
     <div class="city-label">Current Weather</div>
     <div class="city-name">New York</div>
     <div class="date-line" id="dateLine">Loading...</div>
+    <div style="display:flex;justify-content:center;margin-top:4px;">
+      <div class="unit-toggle">
+        <button class="unit-btn active" id="btnF" onclick="setUnit('F')">°F</button>
+        <button class="unit-btn" id="btnC" onclick="setUnit('C')">°C</button>
+      </div>
+    </div>
   </div>
   <div id="weatherContent">
     <div class="loading">
@@ -239,6 +260,19 @@
   }
 
   let weatherData = null;
+  let currentUnit = 'F'; // 'F' or 'C'
+
+  const f2c = f => Math.round((f - 32) * 5/9);
+  const fmtT = (fVal, unit) => unit === 'F' ? `${Math.round(fVal)}°F` : `${f2c(fVal)}°C`;
+  const fmtTBig = (fVal, unit) => unit === 'F' ? `${Math.round(fVal)}°` : `${f2c(fVal)}°`;
+  const fmtTBoth = (fVal) => `${Math.round(fVal)}°F / ${f2c(fVal)}°C`;
+
+  function setUnit(unit) {
+    currentUnit = unit;
+    document.getElementById('btnF').classList.toggle('active', unit === 'F');
+    document.getElementById('btnC').classList.toggle('active', unit === 'C');
+    if (weatherData) renderAll(weatherData, currentSel);
+  }
 
   const API = `https://api.open-meteo.com/v1/forecast?latitude=40.7128&longitude=-74.0060`+
     `&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,relative_humidity_2m,precipitation,uv_index`+
@@ -253,7 +287,10 @@
         `<div class="error-msg">⚠️ Could not load weather data.<br><small style="opacity:0.6">${err.message}</small></div>`;
     });
 
+  let currentSel = 0;
+
   function renderAll(data, sel) {
+    currentSel = sel;
     const c = data.current, d = data.daily;
     const [ci, cc] = getWMO(c.weather_code);
 
@@ -261,8 +298,9 @@
     <div class="main-card">
       <div class="main-top">
         <div class="temp-block">
-          <div class="temp-main">${Math.round(c.temperature_2m)}°</div>
-          <div class="temp-feels">Feels like ${Math.round(c.apparent_temperature)}°F</div>
+          <div class="temp-main">${fmtTBig(c.temperature_2m, currentUnit)}</div>
+          <div class="temp-feels">Feels like ${fmtT(c.apparent_temperature, currentUnit)}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px;">${fmtTBoth(c.temperature_2m)}</div>
         </div>
         <div class="condition-block">
           <span class="condition-icon">${ci}</span>
@@ -304,8 +342,8 @@
       html += `<div class="forecast-day ${i===sel?'active':''}" data-idx="${i}">
         <div class="fday-name">${dayName(d.time[i],i)}</div>
         <div class="fday-icon">${icon}</div>
-        <div class="fday-hi">${Math.round(d.temperature_2m_max[i])}°</div>
-        <div class="fday-lo">${Math.round(d.temperature_2m_min[i])}°</div>
+        <div class="fday-hi">${fmtTBig(d.temperature_2m_max[i], currentUnit)}</div>
+        <div class="fday-lo">${fmtTBig(d.temperature_2m_min[i], currentUnit)}</div>
       </div>`;
     }
     html += `</div>`;
@@ -323,8 +361,9 @@
         <div class="detail-icon-temp">
           <span class="detail-icon">${di}</span>
           <div style="text-align:right">
-            <div class="detail-hi">${Math.round(d.temperature_2m_max[sel])}°F</div>
-            <div class="detail-lo">Low ${Math.round(d.temperature_2m_min[sel])}°F</div>
+            <div class="detail-hi">${fmtT(d.temperature_2m_max[sel], currentUnit)}</div>
+            <div class="detail-lo">Low ${fmtT(d.temperature_2m_min[sel], currentUnit)}</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:4px;">${fmtTBoth(d.temperature_2m_max[sel])}</div>
           </div>
         </div>
       </div>
